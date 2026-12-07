@@ -7,9 +7,13 @@
 ## 功能
 
 - 托盘常驻，启动即自动开启加速（无需手动点）
-- 加速域名：Steam / Twitch / Origin / Uplay / Roblox / Nexus Mods / Mod.io / GitHub
-- 右键菜单：启动加速 / 停止加速 / 查看日志 / 打开程序目录 / 退出
-- 退出时自动停止反向代理、结束加速器子进程并还原 hosts，不留残留
+- 加速域名：Steam（含新版 Akamai / Fastly 静态 CDN）/ GitHub / Twitch / Origin / Uplay / Nexus Mods / Mod.io CDN
+- 自动检测系统代理（如 Clash 等）并将加速域名加入 `ProxyOverride` 绕过列表，退出时完整还原，避免与代理工具冲突
+- 启用 IPv4/IPv6 双栈监听（`[::]:80/443`）并同步写入 `127.0.0.1` 与 `::1` hosts 映射（不支持 IPv6 时自动回退纯 IPv4），既拦截被污染的外部 `AAAA` 记录，也避免 `[::1]:443` 连接被拒绝
+- 上游解析启用 IP 直连 DoH（`https://223.5.5.5/dns-query`），避免 UDP 53 解析报错或污染
+- 独立数据与证书目录（`%LOCALAPPDATA%\WattLite`），自动迁移旧版根证书，卸载原版 Watt Toolkit 后仍可正常使用
+- 右键菜单：状态显示 / 启动加速 / 停止加速 / 查看日志（自动 2MB 轮转）/ 打开程序目录 / 退出
+- 退出时自动停止反向代理、结束加速器子进程并还原 hosts 与代理绕过配置，不留残留
 - 提供 Windows 安装包（含开始菜单、桌面快捷方式与卸载功能）
 
 ## 工作原理

@@ -24,16 +24,19 @@ internal sealed class TrayContext : ApplicationContext
 
     readonly NotifyIcon _icon;
     readonly ContextMenuStrip _menu;
+    readonly ToolStripMenuItem _statusItem;
     readonly ToolStripMenuItem _startItem;
     readonly ToolStripMenuItem _stopItem;
     readonly AcceleratorSession _session = new();
     readonly Timer _autoStartTimer;
+    readonly Timer _proxyGuardTimer;
     bool _busy;
     bool _exiting;
     Task _running = Task.CompletedTask;
 
     public TrayContext()
     {
+        _statusItem = new ToolStripMenuItem("状态：启动中…") { Enabled = false };
         _startItem = new ToolStripMenuItem("启动加速", null, async (_, _) => await RunAsync(StartAsync));
         _stopItem = new ToolStripMenuItem("停止加速", null, async (_, _) => await RunAsync(StopAsync)) { Enabled = false };
         var openLog = new ToolStripMenuItem("查看日志", null, (_, _) => OpenLog());
@@ -41,6 +44,8 @@ internal sealed class TrayContext : ApplicationContext
         var exit = new ToolStripMenuItem("退出", null, (_, _) => BeginExit());
 
         _menu = new ContextMenuStrip();
+        _menu.Items.Add(_statusItem);
+        _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(_startItem);
         _menu.Items.Add(_stopItem);
         _menu.Items.Add(new ToolStripSeparator());
@@ -67,6 +72,16 @@ internal sealed class TrayContext : ApplicationContext
             await RunAsync(StartAsync);
         };
         _autoStartTimer.Start();
+
+        // 加速期间定期巡检：若 Clash 等代理工具覆盖了 ProxyOverride，自动补回加速域名绕过规则
+        _proxyGuardTimer = new Timer { Interval = 5000 };
+        _proxyGuardTimer.Tick += (_, _) =>
+        {
+            if (!_session.IsRunning || _busy || _exiting) return;
+            SystemProxyBypass.RefreshIfNeeded();
+            RefreshState();
+        };
+        _proxyGuardTimer.Start();
     }
 
     Task RunAsync(Func<Task> action)
@@ -94,10 +109,11 @@ internal sealed class TrayContext : ApplicationContext
         if (_exiting) return;
         _exiting = true;
 
+        try { _proxyGuardTimer.Stop(); } catch { }
         SetMenuEnabled(false);
         try { _icon.Text = "WattLite - 正在退出…"; } catch { }
 
-        // 退出前先还原 hosts 并结束加速器子进程，避免残留域名映射和孤儿进程
+        // 退出前先还原 hosts、系统代理绕过并结束加速器子进程，避免残留域名映射和孤儿进程
         try
         {
             if (_busy)
@@ -114,7 +130,6 @@ internal sealed class TrayContext : ApplicationContext
         try { _icon.Visible = false; } catch { }
 
         // 兜底：万一消息循环被模态窗口等卡住，15 秒后强制结束进程
-        // （正常路径 10 秒内完成，留出余量保证 hosts 一定被还原）
         _ = Task.Run(async () => { await Task.Delay(TimeSpan.FromSeconds(15)); Environment.Exit(0); });
         ExitThread();
     }
@@ -146,15 +161,22 @@ internal sealed class TrayContext : ApplicationContext
     async Task StartAsync()
     {
         _icon.Text = "WattLite - 启动中…";
+        _statusItem.Text = "状态：启动中…";
         await _session.StartAsync();
-        _icon.ShowBalloonTip(3000, "WattLite", "加速已开启（Steam / Twitch 等）。", ToolTipIcon.Info);
+
+        var ps = _session.LastProxyStatus;
+        var tip = ps.Enabled && ps.BypassApplied
+            ? $"加速已开启（已自动绕过系统代理 {ps.Server}）。"
+            : "加速已开启（Steam / GitHub / Twitch 等）。";
+        _icon.ShowBalloonTip(3000, "WattLite", tip, ToolTipIcon.Info);
     }
 
     async Task StopAsync()
     {
         _icon.Text = "WattLite - 停止中…";
+        _statusItem.Text = "状态：停止中…";
         await _session.StopAsync();
-        _icon.ShowBalloonTip(3000, "WattLite", "加速已停止，hosts 已还原。", ToolTipIcon.Info);
+        _icon.ShowBalloonTip(3000, "WattLite", "加速已停止，hosts 与代理配置已还原。", ToolTipIcon.Info);
     }
 
     void RefreshState()
@@ -162,7 +184,22 @@ internal sealed class TrayContext : ApplicationContext
         var running = _session.IsRunning;
         _startItem.Enabled = !running;
         _stopItem.Enabled = running;
-        _icon.Text = running ? "WattLite - 加速中（Steam/Twitch）" : "WattLite - 未加速（Steam/Twitch）";
+        if (running)
+        {
+            var ps = SystemProxyBypass.GetStatus();
+            _statusItem.Text = ps.Enabled && ps.BypassApplied
+                ? $"状态：加速中（已绕过系统代理 {ps.Server}）"
+                : "状态：加速中（Steam / GitHub / Twitch）";
+            // NotifyIcon.Text 最长 63 个字符
+            _icon.Text = ps.Enabled && ps.BypassApplied
+                ? "WattLite - 加速中（已绕过系统代理）"
+                : "WattLite - 加速中（Steam/GitHub/Twitch）";
+        }
+        else
+        {
+            _statusItem.Text = "状态：未加速";
+            _icon.Text = "WattLite - 未加速（Steam/GitHub/Twitch）";
+        }
     }
 
     void SetMenuEnabled(bool enabled)
@@ -182,6 +219,7 @@ internal sealed class TrayContext : ApplicationContext
         if (disposing)
         {
             try { _autoStartTimer.Stop(); _autoStartTimer.Dispose(); } catch { }
+            try { _proxyGuardTimer.Stop(); _proxyGuardTimer.Dispose(); } catch { }
             try { _menu.Close(); } catch { }
 
             // 不能在 UI 线程上同步等 async 方法的续体（续体要回 UI 线程，会自锁）；

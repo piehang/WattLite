@@ -5,23 +5,23 @@
                       {
                           "name":  "Steam 图片",
                           "port":  443,
-                          "match":  "steamcdn-a.akamaihd.net;steamuserimages-a.akamaihd.net;cdn.akamai.steamstatic.com;community.akamai.steamstatic.com;avatars.akamai.steamstatic.com;store.akamai.steamstatic.com",
+                          "match":  "steamcdn-a.akamaihd.net;steamuserimages-a.akamaihd.net;cdn.akamai.steamstatic.com;community.akamai.steamstatic.com;avatars.akamai.steamstatic.com;store.akamai.steamstatic.com;shared.akamai.steamstatic.com;clan.akamai.steamstatic.com;video.akamai.steamstatic.com",
                           "forward":  "steamimage.rmbgame.net",
                           "ignoreSsl":  true,
                           "fakeServerName":  "",
                           "proxyType":  0,
-                          "listen":  "steamcdn-a.akamaihd.net;steamuserimages-a.akamaihd.net;cdn.akamai.steamstatic.com;community.akamai.steamstatic.com;avatars.akamai.steamstatic.com;store.akamai.steamstatic.com",
+                          "listen":  "steamcdn-a.akamaihd.net;steamuserimages-a.akamaihd.net;cdn.akamai.steamstatic.com;community.akamai.steamstatic.com;avatars.akamai.steamstatic.com;store.akamai.steamstatic.com;shared.akamai.steamstatic.com;clan.akamai.steamstatic.com;video.akamai.steamstatic.com",
                           "checked":  true
                       },
                       {
                           "name":  "Steam 静态资源",
                           "port":  443,
-                          "match":  "community.steamstatic.com",
+                          "match":  "community.steamstatic.com;shared.fastly.steamstatic.com;store.fastly.steamstatic.com;community.fastly.steamstatic.com;avatars.fastly.steamstatic.com;video.fastly.steamstatic.com",
                           "forward":  "steamstatic.rmbgame.net",
                           "ignoreSsl":  true,
                           "fakeServerName":  "",
                           "proxyType":  0,
-                          "listen":  "community.steamstatic.com",
+                          "listen":  "community.steamstatic.com;shared.fastly.steamstatic.com;store.fastly.steamstatic.com;community.fastly.steamstatic.com;avatars.fastly.steamstatic.com;video.fastly.steamstatic.com",
                           "checked":  true
                       },
                       {
@@ -77,7 +77,8 @@
                           "fakeServerName":  "store.cdn.queniuqe.com",
                           "proxyType":  0,
                           "listen":  "shared.st.dl.eccdnx.com;clan.st.dl.eccdnx.com;store.st.dl.eccdnx.com;avatars.st.dl.eccdnx.com;media.st.dl.eccdnx.com;video.st.dl.eccdnx.com",
-                          "checked":  false
+                          "checked":  false,
+                          "disabled":  true
                       }
                   ]
     },
@@ -93,7 +94,8 @@
                           "fakeServerName":  "ttv",
                           "proxyType":  0,
                           "listen":  "irc-ws.chat.twitch.tv;irc-ws-r.chat.twitch.tv",
-                          "checked":  false
+                          "checked":  false,
+                          "disabled":  true
                       },
                       {
                           "name":  "Twitch 登录",
@@ -159,7 +161,8 @@
                           "fakeServerName":  "ttv",
                           "proxyType":  0,
                           "listen":  "id.twitch.tv",
-                          "checked":  false
+                          "checked":  false,
+                          "disabled":  true
                       },
                       {
                           "name":  "Twitch 掉宝服务",
@@ -170,7 +173,8 @@
                           "fakeServerName":  "",
                           "proxyType":  0,
                           "listen":  "pubsub-edge.twitch.tv",
-                          "checked":  false
+                          "checked":  false,
+                          "disabled":  true
                       },
                       {
                           "name":  "Twitch 服务",
@@ -181,7 +185,8 @@
                           "fakeServerName":  "",
                           "proxyType":  0,
                           "listen":  "supervisor.ext-twitch.tv;vod-secure.twitch.tv;music.twitch.tv",
-                          "checked":  false
+                          "checked":  false,
+                          "disabled":  true
                       },
                       {
                           "name":  "Twitch Panels图片",
@@ -507,7 +512,7 @@
                       {
                           "name":  "Github UserContent",
                           "port":  443,
-                          "match":  "githubusercontent.com;raw.github.com",
+                          "match":  "githubusercontent.com;*.githubusercontent.com;raw.github.com",
                           "forward":  "23.235.37.133",
                           "ignoreSsl":  true,
                           "fakeServerName":  "Github",

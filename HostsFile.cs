@@ -14,7 +14,7 @@ internal static class HostsFile
     static string PathHosts => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
         "System32", "drivers", "etc", "hosts");
 
-    public static void Apply(IEnumerable<string> domains)
+    public static void Apply(IEnumerable<string> domains, bool includeIpv6 = false)
     {
         var sb = new StringBuilder();
         sb.AppendLine();
@@ -22,7 +22,10 @@ internal static class HostsFile
         foreach (var domain in domains)
         {
             sb.Append("127.0.0.1 ").Append(domain).AppendLine();
-            sb.Append("::1 ").Append(domain).AppendLine();
+            // 仅当加速器以双栈 [::] 同时监听 IPv4 与 IPv6 时才写入 ::1，
+            // 既防止外部污染的 AAAA 记录泄漏，也避免仅监听 0.0.0.0 时 [::1]:443 被拒连。
+            if (includeIpv6)
+                sb.Append("::1 ").Append(domain).AppendLine();
         }
         sb.AppendLine(EndMark);
 

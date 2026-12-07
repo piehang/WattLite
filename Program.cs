@@ -18,6 +18,8 @@ internal static class Program
         {
             try { HostsFile.Remove(); Log.Write("已清理 hosts 中的 WattLite 区块"); }
             catch (Exception ex) { Log.Write("清理 hosts 失败: " + ex.Message); }
+            try { SystemProxyBypass.Restore(); }
+            catch (Exception ex) { Log.Write("清理系统代理绕过失败: " + ex.Message); }
             return;
         }
 
@@ -37,6 +39,7 @@ internal static class Program
 
         Log.Write("==== WattLite 启动 ====");
         try { HostsFile.Remove(); } catch (Exception ex) { Log.Write("启动时清理 hosts 失败: " + ex.Message); }
+        try { SystemProxyBypass.Restore(); } catch (Exception ex) { Log.Write("启动时清理代理绕过失败: " + ex.Message); }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
@@ -51,7 +54,8 @@ internal static class Program
         try
         {
             await session.StartAsync();
-            Log.Write("SELFTEST: 启动成功");
+            var ps = session.LastProxyStatus;
+            Log.Write($"SELFTEST: 启动成功（系统代理={(ps.Enabled ? ps.Server : "未启用")}，绕过={(ps.BypassApplied ? "已应用" : "未应用")}）");
             if (holdSeconds > 0)
             {
                 Log.Write($"SELFTEST: 保持 {holdSeconds}s");
@@ -84,7 +88,6 @@ internal static class Program
             var path = Path.Combine(AppContext.BaseDirectory, "libs", name + ".dll");
             if (File.Exists(path))
             {
-                Log.Write("AssemblyResolve: " + name);
                 return Assembly.LoadFrom(path);
             }
         }

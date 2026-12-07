@@ -5,7 +5,7 @@
 
 !define APPNAME "WattLite"
 !define APPDISPLAY "WattLite 加速器"
-!define APPVERSION "1.0.0"
+!define APPVERSION "1.1.0"
 !define APPEXE "WattLite.exe"
 !define REGUNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\WattLite"
 
