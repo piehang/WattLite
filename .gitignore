@@ -2,6 +2,7 @@
 bin/
 obj/
 publish/
+rust/app/target/
 
 # 运行期资产：来自官方安装目录，不入库
 Accelerator/
@@ -12,3 +13,4 @@ installer/*.exe
 
 # 日志
 *.log
+*.log.old
